@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AgentOps Board MVP Mock</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a33;
+      --card: #18213d;
+      --muted: #9aa7c7;
+      --text: #eef3ff;
+      --accent: #7c5cff;
+      --good: #2bd576;
+      --warn: #ffc857;
+      --bad: #ff5c7a;
+      --border: #28345a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top left, #1f2b59, var(--bg) 45%);
+      color: var(--text);
+    }
+    header {
+      padding: 28px 36px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0 0 8px; font-size: 30px; letter-spacing: -0.04em; }
+    .subtitle { color: var(--muted); max-width: 900px; line-height: 1.45; }
+    .toolbar {
+      display: grid;
+      grid-template-columns: 1.4fr 0.7fr 0.7fr 0.7fr;
+      gap: 12px;
+      padding: 18px 36px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(11,16,32,0.7);
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      backdrop-filter: blur(12px);
+    }
+    textarea, input, select, button {
+      border: 1px solid var(--border);
+      background: #0f1730;
+      color: var(--text);
+      border-radius: 12px;
+      padding: 12px;
+      font: inherit;
+    }
+    button {
+      background: linear-gradient(135deg, var(--accent), #24c6dc);
+      border: none;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.secondary { background: #243157; color: var(--text); }
+    main {
+      padding: 24px 36px 36px;
+    }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(250px, 1fr));
+      gap: 16px;
+      overflow-x: auto;
+      align-items: start;
+    }
+    .column {
+      background: rgba(18,26,51,0.82);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      min-height: 520px;
+      padding: 14px;
+    }
+    .column h2 {
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--muted);
+      margin: 4px 4px 14px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .card {
+      background: linear-gradient(180deg, var(--card), #121b35);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.18);
+    }
+    .card h3 { margin: 0 0 8px; font-size: 16px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .pill {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 8px;
+      color: var(--muted);
+      font-size: 12px;
+      background: rgba(255,255,255,0.03);
+    }
+    .score.good { color: var(--good); }
+    .score.warn { color: var(--warn); }
+    .score.bad { color: var(--bad); }
+    .criteria { color: var(--muted); font-size: 13px; line-height: 1.35; }
+    .actions { display: flex; gap: 8px; margin-top: 12px; }
+    .actions button { padding: 8px 10px; border-radius: 10px; font-size: 12px; }
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      background: rgba(0,0,0,0.55);
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+      z-index: 10;
+    }
+    .modal.open { display: flex; }
+    .modal-card {
+      width: min(900px, 100%);
+      max-height: 86vh;
+      overflow: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 30px 100px rgba(0,0,0,0.5);
+    }
+    pre {
+      white-space: pre-wrap;
+      background: #090d1d;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      color: #dce6ff;
+      line-height: 1.45;
+    }
+    @media (max-width: 1200px) {
+      .board { grid-template-columns: repeat(5, 280px); }
+      .toolbar { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>AgentOps Board</h1>
+    <div class="subtitle">A PM board for human-agent teams. Turn vague product goals into agent-ready work, brief coding agents, and verify completion with evidence instead of vibes.</div>
+  </header>
+
+  <section class="toolbar">
+    <textarea id="idea" rows="2">Build a lightweight customer feedback dashboard. Users upload CSV feedback, cluster themes, and create roadmap tasks.</textarea>
+    <select id="constraint">
+      <option>12-hour MVP</option>
+      <option>No backend</option>
+      <option>Mobile-first</option>
+    </select>
+    <button onclick="generateSprint()">Generate Sprint</button>
+    <button class="secondary" onclick="openModal('demo')">Demo Script</button>
+  </section>
+
+  <main>
+    <div class="board" id="board"></div>
+  </main>
+
+  <div class="modal" id="modal" onclick="closeModal(event)">
+    <div class="modal-card">
+      <h2 id="modalTitle"></h2>
+      <pre id="modalBody"></pre>
+      <button onclick="document.getElementById('modal').classList.remove('open')">Close</button>
+    </div>
+  </div>
+
+<script>
+const columns = [
+  ['backlog', 'Backlog'],
+  ['ready', 'Ready for Agent'],
+  ['planning', 'Planning'],
+  ['review', 'Needs Review'],
+  ['done', 'Verified Done']
+];
+
+let tasks = [
+  {
+    title: 'Implement CSV upload and preview', status: 'ready', agent: 'Frontend agent', owner: 'PM', score: 84, risk: 'Medium',
+    criteria: ['Select CSV in browser', 'Preview first 10 rows', 'Show invalid CSV error', 'No server upload in MVP'],
+    plan: ['Inspect app structure', 'Create CSV parser helper', 'Build upload component', 'Add parser tests', 'Run tests']
+  },
+  {
+    title: 'Cluster feedback into themes', status: 'planning', agent: 'AI/Backend agent', owner: 'PM', score: 77, risk: 'Medium',
+    criteria: ['Cluster rows into themes', 'Show count per theme', 'Allow user to rename theme'],
+    plan: ['Create clustering prompt', 'Add deterministic fallback', 'Render theme cards']
+  },
+  {
+    title: 'Create roadmap tasks from themes', status: 'backlog', agent: 'Product agent', owner: 'PM', score: 62, risk: 'Low',
+    criteria: ['Select theme', 'Generate roadmap item', 'Include evidence quotes'],
+    plan: ['Clarify roadmap schema', 'Create task generation prompt']
+  },
+  {
+    title: 'Review agent output against acceptance criteria', status: 'review', agent: 'QA agent', owner: 'Tech lead', score: 91, risk: 'Low',
+    criteria: ['Paste PR summary', 'Check evidence', 'Recommend status'],
+    plan: ['Compare output to criteria', 'Flag missing proof', 'Generate reviewer checklist']
+  }
+];
+
+function render() {
+  const board = document.getElementById('board');
+  board.innerHTML = columns.map(([key, label]) => {
+    const items = tasks.filter(t => t.status === key);
+    return `<section class="column"><h2>${label}<span>${items.length}</span></h2>${items.map(card).join('')}</section>`;
+  }).join('');
+}
+
+function card(t) {
+  const scoreClass = t.score >= 80 ? 'good' : t.score >= 65 ? 'warn' : 'bad';
+  return `<article class="card">
+    <h3>${t.title}</h3>
+    <div class="meta">
+      <span class="pill">Owner: ${t.owner}</span>
+      <span class="pill">${t.agent}</span>
+      <span class="pill score ${scoreClass}">Readiness ${t.score}</span>
+      <span class="pill">Risk: ${t.risk}</span>
+    </div>
+    <div class="criteria">${t.criteria.slice(0,3).map(c => '✓ ' + c).join('<br>')}</div>
+    <div class="actions">
+      <button onclick='brief(${JSON.stringify(t.title)})'>Brief Agent</button>
+      <button class="secondary" onclick='review(${JSON.stringify(t.title)})'>Review Output</button>
+    </div>
+  </article>`;
+}
+
+function generateSprint() {
+  const idea = document.getElementById('idea').value;
+  tasks.unshift({
+    title: 'Agent-readiness lint generated sprint', status: 'ready', agent: 'PM agent', owner: 'Founder', score: 88, risk: 'Low',
+    criteria: ['Convert idea into epics', 'Score every task', 'Generate coding-agent prompts'],
+    plan: ['Parse product idea', 'Generate sprint JSON', 'Lint each task', 'Render board cards'],
+    idea
+  });
+  render();
+}
+
+function brief(title) {
+  const t = tasks.find(x => x.title === title);
+  openModal('Agent brief: ' + t.title, `Objective:\n${t.title}\n\nHuman accountable owner: ${t.owner}\nAgent contributor: ${t.agent}\nRisk: ${t.risk}\n\nAcceptance criteria:\n- ${t.criteria.join('\n- ')}\n\nPlan:\n- ${t.plan.join('\n- ')}\n\nAllowed tools:\n- Read project files\n- Edit approved source files\n- Run tests\n\nForbidden actions:\n- Do not deploy production\n- Do not delete data\n- Ask before changing authentication or billing\n\nExpected output:\n1. Summary of changes\n2. Files changed\n3. Test output\n4. Evidence mapping to acceptance criteria\n5. Open questions or blockers`);
+}
+
+function review(title) {
+  const t = tasks.find(x => x.title === title);
+  openModal('Review output: ' + t.title, `Paste agent output or PR summary here.\n\nAI review rubric:\n- Does output satisfy each acceptance criterion?\n- Is test evidence present?\n- Are risky files touched?\n- Is human review required?\n- Should status move to Verified Done or Changes Requested?\n\nCurrent required evidence:\n- Unit/functional test output\n- PR or diff summary\n- Screenshot/log if UI changed\n- Human approval for medium/high risk tasks`);
+}
+
+function openModal(title, body) {
+  if (title === 'demo') {
+    title = 'Hackathon demo script';
+    body = `1. Paste a vague product idea.\n2. Generate sprint.\n3. Show readiness scores.\n4. Open a weak task and rewrite it for an agent.\n5. Click Brief Agent.\n6. Show structured prompt for Cursor/Claude Code/Codex/Devin.\n7. Paste agent output.\n8. Verify evidence before moving to Done.\n\nTagline: Old PM tools track human work. AgentOps Board manages human-agent execution.`;
+  }
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').textContent = body;
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal(e) {
+  if (e.target.id === 'modal') e.target.classList.remove('open');
+}
+
+render();
+</script>
+</body>
+</html>
